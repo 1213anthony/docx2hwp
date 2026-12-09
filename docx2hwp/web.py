@@ -2,6 +2,7 @@
 
 Settings (environment variables):
   TEMPLATE_HWPX   path of the default template (.hwpx); default /etc/secrets/template.hwpx
+                  (or the same path + ".b64" holding the file as base64 text)
   APP_PASSWORD    if set, the page asks for this password
   PROFILE         profile name or JSON path (default rne2026)
 
@@ -10,6 +11,7 @@ On a server:   gunicorn docx2hwp.web:app
 """
 from __future__ import annotations
 
+import base64
 import hmac
 import json
 import os
@@ -36,9 +38,28 @@ def _profile() -> dict:
         return json.load(f)
 
 
+_decoded: dict[str, str] = {}
+
+
 def _default_template() -> str | None:
+    """The default template: TEMPLATE_HWPX itself, or TEMPLATE_HWPX + '.b64' holding it as base64
+    text (hosts such as Render only take secret files as pasted text)."""
     p = os.environ.get("TEMPLATE_HWPX", "/etc/secrets/template.hwpx")
-    return p if os.path.isfile(p) else None
+    if os.path.isfile(p):
+        return p
+    b64 = p + ".b64"
+    if not os.path.isfile(b64):
+        return None
+    if b64 not in _decoded:
+        with open(b64, encoding="ascii", errors="ignore") as f:
+            data = base64.b64decode("".join(f.read().split()))
+        out = os.path.join(tempfile.gettempdir(), "docx2hwp_template.hwpx")
+        with open(out, "wb") as f:
+            f.write(data)
+        if not _is_zip_with(out, "Contents/section0.xml"):
+            return None
+        _decoded[b64] = out
+    return _decoded[b64]
 
 
 def _password_ok(given: str) -> bool:

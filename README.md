@@ -73,8 +73,13 @@ $env:TEMPLATE_HWPX = "C:\경로\양식.hwpx"; python -m docx2hwp.web
 1. [render.com](https://render.com)에 GitHub 계정으로 가입합니다.
 2. **New → Blueprint**에서 이 저장소를 고릅니다. `render.yaml`대로 서비스가 만들어집니다.
 3. `APP_PASSWORD`를 물으면 페이지 비밀번호를 적습니다.
-4. 서비스의 **Environment → Secret Files**에 파일 이름 `template.hwpx`로 양식 HWPX를 올립니다.
+4. 서비스의 **Environment → Secret Files → Add file**에서 파일 이름을 `template.hwpx.b64`로 하고, 양식 HWPX를 base64 글자로 바꾼 내용을 붙여 넣습니다.
+   Render 비밀 파일은 글자만 붙여 넣을 수 있어서 이렇게 합니다.
    - 양식 HWPX는 한글에서 양식 .hwp를 열고 [다른 이름으로 저장 → HWPX]로 만듭니다.
+   - base64 글자는 아래 명령으로 클립보드에 복사합니다.
+     ```powershell
+     Set-Clipboard ([Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\경로\양식.hwpx")))
+     ```
    - 양식은 저장소에 넣지 않습니다.
 5. 배포가 끝나면 `https://docx2hwp-….onrender.com` 주소로 접속합니다.
 
