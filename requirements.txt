@@ -1,0 +1,5 @@
+pywin32>=305
+lxml>=4.9
+pillow>=9.0
+olefile>=0.46
+pymupdf>=1.23

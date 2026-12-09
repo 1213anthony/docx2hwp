@@ -1,0 +1,49 @@
+{
+  "_comment": "서울과학고 2026 R&E 보고서 작성 예시 양식용 프로필. styles 값은 양식 hwp 안의 스타일 이름이다.",
+  "styles": {
+    "chapter": "#. 장 제목",
+    "section": "#.# 절 제목",
+    "subsection": "#.#.# 항 제목",
+    "body": "본문",
+    "center": "가운데",
+    "spacer": "띄우기 줄",
+    "figure_caption": "그림번호-설명",
+    "table_caption": "표번호-설명",
+    "table_head": "표안머리행",
+    "table_cell": "표안가운데",
+    "reference": "[(#)].목록",
+    "bold": "굵게",
+    "italic": "기울임",
+    "guide": "스타일안내",
+    "title_ko": "국문제목",
+    "title_en": "Title(English)",
+    "author": "저자명(Author)",
+    "abstract_ko": "초록 내용",
+    "abstract_en": "AbstractStyle"
+  },
+  "patterns": {
+    "chapter": "^(?:[IVX]+)\\.\\s",
+    "section": "^\\d+\\.\\s",
+    "subsection": "^\\(\\d+\\)\\s",
+    "figure_caption": "^(?:Figure|Fig\\.?|그림)\\s*\\d+\\s*[:.]\\s*",
+    "table_caption": "^(?:Table|표)\\s*\\d+\\s*[:.]\\s*",
+    "references_chapter": "참고\\s*문헌|Reference",
+    "abstract_ko_heading": "^국문\\s*초록$",
+    "abstract_en_heading": "^Abstract$",
+    "reference_item": "^\\[\\d+\\]\\s"
+  },
+  "word_heading_styles": {
+    "heading 1": "chapter",
+    "제목 1": "chapter",
+    "heading 2": "section",
+    "제목 2": "section",
+    "heading 3": "subsection",
+    "제목 3": "subsection"
+  },
+  "figure_ref": ["Figure (?=\\d)", "Fig "],
+  "max_picture_width_cm": 12.7,
+  "join_authors": true,
+  "author_separator": "․",
+  "author_labels": ["지도교사", "지도교수", "Teacher", "Advisor", "Professor"],
+  "spacer_before_chapter": true
+}

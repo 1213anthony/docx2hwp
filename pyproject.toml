@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docx2hwp"
+version = "0.1.0"
+description = "Fill a Hangul (HWP) report template with the content of a Word (docx) document"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["pywin32>=305", "lxml>=4.9", "pillow>=9.0", "olefile>=0.46", "pymupdf>=1.23"]
+
+[project.scripts]
+docx2hwp = "docx2hwp.cli:main"
+
+[tool.setuptools]
+packages = ["docx2hwp"]
+
+[tool.setuptools.package-data]
+docx2hwp = ["profiles/*.json"]

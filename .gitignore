@@ -1,0 +1,14 @@
+# 개인 문서와 결과물은 올리지 않는다
+*.hwp
+*.hwpx
+*.docx
+*.pdf
+*.png
+!docs/*.png
+
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
