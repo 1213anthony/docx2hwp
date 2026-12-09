@@ -1,0 +1,16 @@
+# Render (https://render.com) free web service for the upload page (docx2hwp/web.py).
+# The template is not in the repo: add it in the Render dashboard as a Secret File named
+# template.hwpx (it is then read from /etc/secrets/template.hwpx).
+services:
+  - type: web
+    name: docx2hwp
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-web.txt
+    startCommand: gunicorn docx2hwp.web:app --workers 1 --threads 4 --timeout 180
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: APP_PASSWORD
+        sync: false

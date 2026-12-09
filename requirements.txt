@@ -1,5 +1,8 @@
-pywin32>=305
+# this PC (command line, HWP output through Hangul)
+pywin32>=305; sys_platform == "win32"
 lxml>=4.9
 pillow>=9.0
 olefile>=0.46
 pymupdf>=1.23
+# upload page (python -m docx2hwp.web)
+flask>=3.0

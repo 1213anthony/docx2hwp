@@ -1,0 +1,5 @@
+# server (upload page, HWPX output, no Hangul needed)
+lxml>=4.9
+pillow>=9.0
+flask>=3.0
+gunicorn>=22.0

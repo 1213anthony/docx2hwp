@@ -68,8 +68,16 @@ class Docx:
     def __init__(self, path: str):
         self.zip = zipfile.ZipFile(path)
         self.doc = etree.fromstring(self.zip.read("word/document.xml"))
-        rels = etree.fromstring(self.zip.read("word/_rels/document.xml.rels"))
-        self.rels = {r.get("Id"): r.get("Target") for r in rels}
+        names = set(self.zip.namelist())
+        self.rels = {}
+        if "word/_rels/document.xml.rels" in names:
+            for r in etree.fromstring(self.zip.read("word/_rels/document.xml.rels")):
+                t = r.get("Target") or ""
+                if r.get("TargetMode") == "External":      # linked, not embedded: nothing to copy
+                    continue
+                t = t.lstrip("/") if t.startswith("/") else "word/" + t
+                if t in names:
+                    self.rels[r.get("Id")] = t
         self.styles = {}
         if "word/styles.xml" in self.zip.namelist():
             st = etree.fromstring(self.zip.read("word/styles.xml"))
@@ -113,9 +121,8 @@ class Docx:
                 elif ch.tag == W + "drawing":
                     blip = ch.find(".//" + A + "blip")
                     ext = ch.find(".//" + WP + "extent")
-                    if blip is not None and ext is not None:
-                        target = self.rels[blip.get(R + "embed")]
-                        target = target if target.startswith("word/") else "word/" + target.lstrip("/")
+                    target = self.rels.get(blip.get(R + "embed")) if blip is not None else None
+                    if target and ext is not None:
                         pics.append(Picture(target, int(ext.get("cx")), int(ext.get("cy"))))
         return runs, pics
 

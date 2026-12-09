@@ -112,7 +112,7 @@ def reference_spans(text: str, journals: list[str]) -> list[tuple[int, int, str]
 
 
 class Builder:
-    def __init__(self, template_hwpx: str, docx_path: str, profile: dict, *, split_title: bool = False,
+    def __init__(self, template_hwpx: str, docx_path: str, profile: dict, *, split_title: bool | str = False,
                  journals: list[str] | None = None):
         self.profile = profile
         self.split_title = split_title
@@ -652,6 +652,17 @@ class Builder:
                 self.abstract_en_tail = "".join(r.text for r in front["en_abstract"][-1])
         return front
 
+    def abstract_lines(self, front: dict) -> int:
+        """Rough line count of both abstracts, for deciding the title-table split without
+        laying the page out: a wide (Hangul/CJK) character counts 1, anything else 1/2."""
+        per_line = self.profile.get("abstract_line_units", 62)
+        n = 0
+        for slot in ("ko_abstract", "en_abstract"):
+            for runs in front.get(slot, []):
+                u = sum(1 if ord(c) > 0x2000 else 0.5 for r in runs for c in r.text)
+                n += max(1, -(-int(u) // per_line))
+        return n
+
     def join_authors(self, s: str) -> str:
         labels = self.profile.get("author_labels", [])
         parts = re.split(r"\s*[,.;·․]\s*", s)
@@ -692,7 +703,10 @@ class Builder:
         if ti is not None:
             self.title_para = tps[ti]
             tbl = next(t for t in tps[ti].iter(HP + "tbl") if any(x.get("styleIDRef") == k_ko for x in t.iter(HP + "p")))
-            self.fill_title_table(tbl, self.parse_front(blocks[:first_ch]))
+            front = self.parse_front(blocks[:first_ch])
+            self.fill_title_table(tbl, front)
+            if self.split_title == "estimate":
+                self.split_title = self.abstract_lines(front) > self.profile.get("split_title_lines", 24)
             if self.split_title:
                 tail = self.split_title_table(tbl)
                 if tail is not None:

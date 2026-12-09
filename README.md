@@ -50,6 +50,42 @@ python -m docx2hwp "양식.hwp" "보고서.docx" -o "보고서_양식적용.hwp"
 | `--keep-temp` | 중간 HWPX 파일을 남김 |
 | `-f` | 결과 파일이 이미 있으면 덮어씀 |
 
+## 온라인 업로드 페이지 (한글 없이)
+
+`docx2hwp/web.py`는 브라우저에서 Word 파일을 올리면 양식을 적용한 **.hwpx**를 돌려주는 페이지입니다.
+한글이 필요 없어서 Linux 서버에서도 돕니다.
+.hwp가 필요하면 받은 파일을 한글에서 열어 [다른 이름으로 저장 → 한글 문서(*.hwp)]로 저장하세요.
+
+- 표지 표를 나눌지는 초록 길이로 어림합니다(한글로 쪽을 그려 볼 수 없어서). 영문·국문 초록이 합쳐서 약 24줄이 넘으면 나눕니다.
+- 페이지에서 다른 양식(.hwpx)을 올려 쓸 수도 있습니다. 올린 양식은 그 브라우저에만 저장됩니다.
+- 올린 파일은 변환 직후 서버에서 지웁니다.
+
+이 PC에서 띄우기:
+
+```powershell
+$env:TEMPLATE_HWPX = "C:\경로\양식.hwpx"; python -m docx2hwp.web
+```
+
+그다음 http://127.0.0.1:8000 을 엽니다.
+
+### Render에 올리기 (무료)
+
+1. [render.com](https://render.com)에 GitHub 계정으로 가입합니다.
+2. **New → Blueprint**에서 이 저장소를 고릅니다. `render.yaml`대로 서비스가 만들어집니다.
+3. `APP_PASSWORD`를 물으면 페이지 비밀번호를 적습니다.
+4. 서비스의 **Environment → Secret Files**에 파일 이름 `template.hwpx`로 양식 HWPX를 올립니다.
+   - 양식 HWPX는 한글에서 양식 .hwp를 열고 [다른 이름으로 저장 → HWPX]로 만듭니다.
+   - 양식은 저장소에 넣지 않습니다.
+5. 배포가 끝나면 `https://docx2hwp-….onrender.com` 주소로 접속합니다.
+
+무료 서버는 15분 동안 안 쓰면 잠들어서, 처음 열 때 1분쯤 걸립니다.
+
+| 환경 변수 | 뜻 |
+|---|---|
+| `TEMPLATE_HWPX` | 기본 양식 경로 (기본 `/etc/secrets/template.hwpx`) |
+| `APP_PASSWORD` | 페이지 비밀번호 (비우면 비밀번호 없음) |
+| `PROFILE` | 프로필 이름 또는 JSON 경로 (기본 `rne2026`) |
+
 ## Word 원고 작성 규칙
 
 도구는 아래 규칙으로 문단의 종류를 알아봅니다. 보통 보고서 원고라면 그대로 맞습니다.
