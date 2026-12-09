@@ -11,6 +11,7 @@
     "table_caption": "표번호-설명",
     "table_head": "표안머리행",
     "table_cell": "표안가운데",
+    "table_cell_left": "표안양쪽",
     "reference": "[(#)].목록",
     "bold": "굵게",
     "italic": "기울임",
@@ -22,11 +23,11 @@
     "abstract_en": "AbstractStyle"
   },
   "patterns": {
-    "chapter": "^(?:[IVX]+)\\.\\s",
+    "chapter": "^(?:[IVX]+\\.\\s|보충\\s*자료)",
     "section": "^\\d+\\.\\s",
     "subsection": "^\\(\\d+\\)\\s",
-    "figure_caption": "^(?:Figure|Fig\\.?|그림)\\s*\\d+\\s*[:.]\\s*",
-    "table_caption": "^(?:Table|표)\\s*\\d+\\s*[:.]\\s*",
+    "figure_caption": "^(?:Figure|Fig\\.?|그림)\\s*S?\\d+\\s*[:.]\\s*",
+    "table_caption": "^(?:Table|표)\\s*S?\\d+\\s*[:.]\\s*",
     "references_chapter": "참고\\s*문헌|Reference",
     "abstract_ko_heading": "^국문\\s*초록$",
     "abstract_en_heading": "^Abstract$",
@@ -40,7 +41,7 @@
     "heading 3": "subsection",
     "제목 3": "subsection"
   },
-  "figure_ref": ["Figure (?=\\d)", "Fig "],
+  "figure_ref": ["Figure (?=S?\\d)", "Fig "],
   "max_picture_width_cm": 12.7,
   "join_authors": true,
   "author_separator": "․",

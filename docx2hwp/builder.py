@@ -128,6 +128,7 @@ class Builder:
         self.tprops = self.hdr.find(".//" + HH + "tabProperties")
         self.cp_el = {c.get("id"): c for c in self.cprops}
         self._variants: dict = {}
+        self._unnumbered: dict = {}
         self._next_id = 1900000001
         self.binitems: list[tuple[str, str, bytes, str]] = []
         self.pat = {k: re.compile(v) for k, v in profile["patterns"].items()}
@@ -244,6 +245,8 @@ class Builder:
 
     def norm(self, runs: list[Run], refs=True) -> list[Run]:
         out = []
+        if getattr(self, "_literal", False):
+            return [Run(r.text, r.vert, r.bold, r.italic) for r in runs if r.text]
         sub_us = self.profile.get("underscore_subscript", True)
         for r in runs:
             t = r.text
@@ -373,23 +376,50 @@ class Builder:
         etree.SubElement(r, HP + "t")
         return p, hmax
 
-    def figure_block(self, pics, caption: list[Run]):
+    def caption_para(self, key, runs: list[Run]):
+        """Caption with the template's automatic number, or - for supplementary numbers such as
+        'Figure S2:' - the same shape without auto numbering and the label written out."""
+        runs = self.rstrip_runs(runs)
+        lead = runs[0].text.lstrip() if runs else ""
+        m = self.pat[key].match(lead)
+        sm = re.match(r"^\S+?\s*(S\d+)", lead) if m else None
+        if not sm:
+            return self.para(key, self.strip_prefix(runs, self.pat[key]))
+        ppr_el = self.pprops.find(HH + f'paraPr[@id="{self.ppr(key)}"]')
+        head = ppr_el.find(HH + "heading")
+        if key not in self._unnumbered:
+            clone = copy.deepcopy(ppr_el)
+            clone.set("id", str(len(self.pprops)))
+            clone.find(HH + "heading").attrib.update({"type": "NONE", "idRef": "0", "level": "0"})
+            self.pprops.append(clone)
+            self.pprops.set("itemCnt", str(len(self.pprops)))
+            ph = self.hdr.find(".//" + HH + f'numbering[@id="{head.get("idRef")}"]/' + HH + 'paraHead[@level="1"]')
+            fmt = (ph.text or "^1.") if ph is not None else "^1."
+            cp = ph.get("charPrIDRef") if ph is not None else None
+            label_cp = int(cp) if cp and cp != "4294967295" else self.cpr(key)
+            self._unnumbered[key] = (int(clone.get("id")), fmt, label_cp)
+        ppr, fmt, label_cp = self._unnumbered[key]
+        p = self.mkp(ppr=ppr, sid=self.sid(key))
+        self.addrun(p, label_cp, fmt.replace("^1", sm.group(1)) + " ")
+        return self.fill(p, self.strip_prefix(runs, self.pat[key]), self.cpr(key))
+
+    def figure_block(self, pics, caption: list[Run], content_para=None):
         blk = copy.deepcopy(self.fig_src)
         outer = blk.find(HP + "run/" + HP + "tbl")
         outer.set("id", self.nid())
         trs, ci = self._caption_row(outer, self.sid("figure_caption"))
-        pp, h = self.pics_para(pics)
+        pp, h = content_para if content_para is not None else self.pics_para(pics)
         content = trs[1 - ci].find(HP + "tc")
         self.set_cell(content, [pp])
         content.find(HP + "cellSz").set("height", str(h + 600))
-        cap = self.para("figure_caption", self.strip_prefix(self.rstrip_runs(caption), self.pat["figure_caption"]))
+        cap = self.caption_para("figure_caption", caption)
         self.set_cell(trs[ci].find(HP + "tc"), [cap])
         outer.find(HP + "sz").set("height", str(h + 2100))
         self.stats["figures"] += 1
         return blk
 
     # ------------------------------------------------------------------ tables
-    def data_table(self, t: Table):
+    def data_table(self, t: Table, cell_key="table_cell", keep_bold=False):
         tbl = copy.deepcopy(self.inner_src)
         tbl.set("id", self.nid())
         rows = tbl.findall(HP + "tr")
@@ -414,10 +444,10 @@ class Builder:
                 kind, src, key = "head", head_tc, "table_head"
             else:
                 kind = "last" if bottom == nrow - 1 else "first" if c.row == 1 else "mid"
-                src, key = mid_tc, "table_cell"
+                src, key = mid_tc, cell_key
             tc = copy.deepcopy(src)
             tc.set("borderFillIDRef", bf[kind])
-            paras = [self.para(key, [Run(r.text, r.vert, False, r.italic) for r in self.rstrip_runs(p.runs)])
+            paras = [self.para(key, [Run(r.text, r.vert, keep_bold and r.bold, r.italic) for r in self.rstrip_runs(p.runs)])
                      for p in c.paras] or [self.para(key, [])]
             self.set_cell(tc, paras)
             tc.find(HP + "cellAddr").set("colAddr", str(c.col))
@@ -449,7 +479,7 @@ class Builder:
         outer = blk.find(HP + "run/" + HP + "tbl")
         outer.set("id", self.nid())
         trs, ci = self._caption_row(outer, self.sid("table_caption"))
-        cap = self.para("table_caption", self.strip_prefix(self.rstrip_runs(caption), self.pat["table_caption"]))
+        cap = self.caption_para("table_caption", caption)
         self.set_cell(trs[ci].find(HP + "tc"), [cap])
         content = trs[1 - ci].find(HP + "tc")
         self.set_cell(content, [pp])
@@ -690,8 +720,21 @@ class Builder:
             b = blocks[k]
             nxt = blocks[k + 1] if k + 1 < len(blocks) else None
             if isinstance(b, Table):
-                out.append(self.table_block(None, b))
-                k += 1
+                if isinstance(nxt, Para) and self.pat["figure_caption"].match(nxt.text.strip()):
+                    # a table used as a figure (e.g. code listing) with the caption below it
+                    key = "table_cell_left" if "table_cell_left" in self.st else "table_cell"
+                    self._literal = True            # code: no V_set -> subscript, no Figure -> Fig
+                    inner, h = self.data_table(b, key, keep_bold=True)
+                    self._literal = False
+                    pp = self.mkp("center")
+                    r = etree.SubElement(pp, HP + "run", charPrIDRef=str(self.cpr("center")))
+                    r.append(inner)
+                    etree.SubElement(r, HP + "t")
+                    out.append(self.figure_block(None, nxt.runs, content_para=(pp, h)))
+                    k += 2
+                else:
+                    out.append(self.table_block(None, b))
+                    k += 1
                 continue
             t = b.text.strip()
             if b.pictures:
